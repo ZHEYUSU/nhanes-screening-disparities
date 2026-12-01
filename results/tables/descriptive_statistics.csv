@@ -1,0 +1,49 @@
+variable,level_or_statistic,Overall,No elevated risk,Elevated risk
+N,Participants,"5,569","1,968","3,601"
+age,Mean (SD),51.50 (17.81),39.44 (14.77),58.10 (15.76)
+age,Median [IQR],"53.00 [36.00, 66.00]","36.00 [27.00, 49.00]","60.00 [47.00, 70.00]"
+family_poverty_income_ratio,Mean (SD),2.56 (1.60),2.59 (1.64),2.53 (1.58)
+family_poverty_income_ratio,Median [IQR],"2.14 [1.20, 4.08]","2.17 [1.20, 4.18]","2.13 [1.20, 3.98]"
+bmi,Mean (SD),29.85 (7.40),28.00 (6.60),30.82 (7.60)
+bmi,Median [IQR],"28.60 [24.80, 33.60]","26.90 [23.40, 31.50]","29.60 [25.60, 34.70]"
+sex,Female,"2,867 (51.5%)","1,114 (56.6%)","1,753 (48.7%)"
+sex,Male,"2,702 (48.5%)",854 (43.4%),"1,848 (51.3%)"
+race_ethnicity,Non-Hispanic White,"1,935 (34.7%)",632 (32.1%),"1,303 (36.2%)"
+race_ethnicity,Non-Hispanic Black,"1,298 (23.3%)",367 (18.6%),931 (25.9%)
+race_ethnicity,Non-Hispanic Asian,811 (14.6%),352 (17.9%),459 (12.7%)
+race_ethnicity,Mexican American,735 (13.2%),311 (15.8%),424 (11.8%)
+race_ethnicity,Other Hispanic,517 (9.3%),214 (10.9%),303 (8.4%)
+race_ethnicity,Other/multiracial,273 (4.9%),92 (4.7%),181 (5.0%)
+education,Some college/AA,"1,778 (31.9%)",628 (31.9%),"1,150 (31.9%)"
+education,College graduate or above,"1,336 (24.0%)",552 (28.0%),784 (21.8%)
+education,High school/GED,"1,325 (23.8%)",435 (22.1%),890 (24.7%)
+education,9th-11th grade,638 (11.5%),219 (11.1%),419 (11.6%)
+education,Less than 9th grade,479 (8.6%),130 (6.6%),349 (9.7%)
+education,Missing,13 (0.2%),4 (0.2%),9 (0.2%)
+self_rated_health,Good,"2,056 (36.9%)",682 (34.7%),"1,374 (38.2%)"
+self_rated_health,Very good,"1,172 (21.0%)",521 (26.5%),651 (18.1%)
+self_rated_health,Fair,"1,083 (19.4%)",213 (10.8%),870 (24.2%)
+self_rated_health,Missing,679 (12.2%),313 (15.9%),366 (10.2%)
+self_rated_health,Excellent,419 (7.5%),220 (11.2%),199 (5.5%)
+self_rated_health,Poor,160 (2.9%),19 (1.0%),141 (3.9%)
+diet_quality,Good,"2,173 (39.0%)",796 (40.4%),"1,377 (38.2%)"
+diet_quality,Fair,"1,439 (25.8%)",482 (24.5%),957 (26.6%)
+diet_quality,Very good,"1,154 (20.7%)",417 (21.2%),737 (20.5%)
+diet_quality,Excellent,423 (7.6%),153 (7.8%),270 (7.5%)
+diet_quality,Poor,378 (6.8%),120 (6.1%),258 (7.2%)
+diet_quality,Missing,2 (0.0%),0 (0.0%),2 (0.1%)
+smoking_status,Never smoker,"3,234 (58.1%)","1,279 (65.0%)","1,955 (54.3%)"
+smoking_status,Former smoker,"1,329 (23.9%)",330 (16.8%),999 (27.7%)
+smoking_status,Current smoker,"1,006 (18.1%)",359 (18.2%),647 (18.0%)
+any_moderate_vigorous_activity,True,"3,736 (67.1%)","1,467 (74.5%)","2,269 (63.0%)"
+any_moderate_vigorous_activity,False,"1,833 (32.9%)",501 (25.5%),"1,332 (37.0%)"
+alcohol_ever,Yes,"4,375 (78.6%)","1,476 (75.0%)","2,899 (80.5%)"
+alcohol_ever,Missing,685 (12.3%),317 (16.1%),368 (10.2%)
+alcohol_ever,No,509 (9.1%),175 (8.9%),334 (9.3%)
+age_group,60+,"2,150 (38.6%)",243 (12.3%),"1,907 (53.0%)"
+age_group,40-59,"1,732 (31.1%)",595 (30.2%),"1,137 (31.6%)"
+age_group,20-39,"1,687 (30.3%)","1,130 (57.4%)",557 (15.5%)
+income_group,PIR >=3.0,"1,748 (31.4%)",641 (32.6%),"1,107 (30.7%)"
+income_group,PIR 1.3-2.99,"1,682 (30.2%)",565 (28.7%),"1,117 (31.0%)"
+income_group,PIR <1.3,"1,348 (24.2%)",468 (23.8%),880 (24.4%)
+income_group,Missing,791 (14.2%),294 (14.9%),497 (13.8%)

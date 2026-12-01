@@ -1,0 +1,475 @@
+---
+title: "Subgroup False-Negative Rates and Overall Calibration in NHANES Chronic Disease Screening"
+author: "Qiyu Luo and Zheyu Su"
+subtitle: "The University of British Columbia · 2026 National Inter-University Big Data Challenge"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+    number_sections: true
+    theme: default
+    highlight: textmate
+    code_folding: hide
+    self_contained: true
+    fig_caption: true
+    mathjax: null
+knit: (function(input, ...) { input <- normalizePath(input); rmarkdown::render(input, output_dir = file.path(dirname(input), "..", "results"), envir = new.env(parent = globalenv())) })
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = TRUE,
+                      fig.align = "center", out.width = "100%", cache = FALSE)
+input_dir <- dirname(normalizePath(knitr::current_input(dir = TRUE)))
+project_root <- normalizePath(file.path(input_dir, ".."))
+results_dir <- file.path(project_root, "results")
+table_dir <- file.path(results_dir, "tables")
+figure_dir <- file.path(results_dir, "figures")
+
+read_result <- function(name) {
+  read.csv(file.path(table_dir, name), stringsAsFactors = FALSE, check.names = FALSE)
+}
+performance <- read_result("model_performance.csv")
+performance_ci <- read_result("model_performance_with_ci.csv")
+subgroups <- read_result("subgroup_false_negative_rates.csv")
+subgroups_ci <- read_result("subgroup_false_negative_rates_with_ci.csv")
+descriptive <- read_result("descriptive_statistics.csv")
+calibration <- read_result("calibration_bins.csv")
+predictions <- read.csv(file.path(results_dir, "model_predictions_test.csv"),
+                        stringsAsFactors = FALSE, check.names = FALSE)
+models <- c("logistic_regression", "random_forest")
+model_labels <- c(logistic_regression = "Logistic regression", random_forest = "Random forest")
+lr <- performance_ci[performance_ci$model == models[1], ]
+rf <- performance_ci[performance_ci$model == models[2], ]
+sample_row <- descriptive[descriptive$variable == "N", ]
+n_total <- as.integer(gsub(",", "", sample_row$Overall))
+n_positive <- as.integer(gsub(",", "", sample_row[["Elevated risk"]]))
+n_test <- as.integer(lr$n)
+younger <- subgroups_ci[subgroups_ci$subgroup == "age_group" & subgroups_ci$level == "20-39", ]
+young_lr <- younger[younger$model == models[1], ]
+young_rf <- younger[younger$model == models[2], ]
+ece <- tapply(calibration$expected_calibration_error_contribution[calibration$subgroup == "overall"],
+              calibration$model[calibration$subgroup == "overall"], sum)
+
+# Check the saved inputs without fitting models or rewriting results.
+stopifnot(nrow(lr) == 1L, nrow(rf) == 1L, lr$n == rf$n,
+          setequal(unique(predictions$model), models),
+          !anyDuplicated(predictions[c("model", "SEQN")]),
+          all(predictions$predicted_class == as.integer(predictions$predicted_risk >= 0.50)))
+for (m in models) {
+  p <- predictions[predictions$model == m, ]
+  r <- performance_ci[performance_ci$model == m, ]
+  stopifnot(nrow(p) == r$n,
+            sum(p$elevated_chronic_risk == 1 & p$predicted_class == 0) == r$false_negatives,
+            sum(p$elevated_chronic_risk == 1 & p$predicted_class == 1) == r$true_positives)
+}
+
+fmt <- function(x, digits = 3) formatC(x, format = "f", digits = digits)
+pct <- function(x) paste0(fmt(100 * x, 1), "%")
+count <- function(x) format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
+interval <- function(d, metric, percent = FALSE) {
+  f <- if (percent) function(x) fmt(100 * x, 1) else fmt
+  paste0(f(d[[metric]]), if (percent) "%" else "", " (",
+         f(d[[paste0(metric, "_ci_low")]]), "–", f(d[[paste0(metric, "_ci_high")]]), ")")
+}
+show_table <- function(x, caption = NULL, digits = 3) {
+  cat('<div class="table-scroll" tabindex="0">')
+  print(knitr::kable(x, format = "html", caption = caption, row.names = FALSE,
+                     digits = digits, table.attr = 'class="table table-striped table-condensed"'))
+  cat('</div>\n')
+}
+variable_labels <- c(N = "Participants", age = "Age (years)",
+  family_poverty_income_ratio = "Family poverty–income ratio", bmi = "BMI (kg/m²)",
+  sex = "Sex", race_ethnicity = "Race/ethnicity", education = "Education",
+  self_rated_health = "Self-rated health", diet_quality = "Self-rated diet quality",
+  smoking_status = "Smoking status", any_moderate_vigorous_activity = "Any moderate/vigorous activity",
+  alcohol_ever = "Lifetime alcohol use", age_group = "Age group", income_group = "Income group")
+label_variable <- function(x) {
+  out <- unname(variable_labels[x])
+  out[is.na(out)] <- x[is.na(out)]
+  out
+}
+subgroup_display <- function(d) {
+  data.frame(Group = label_variable(d$subgroup), Level = d$level, N = d$n,
+    `Outcome+` = d$outcome_positive, Missed = d$false_negatives,
+    `FNR (95% CI)` = interval(d, "false_negative_rate", TRUE),
+    `Sensitivity (95% CI)` = interval(d, "sensitivity", TRUE), check.names = FALSE)
+}
+```
+
+<style>
+body { font-family: "Helvetica Neue", Arial, sans-serif; color: #30343b; font-size: 15px; line-height: 1.65; }
+.main-container { max-width: 1280px; }
+h1.title { font-size: 30px; line-height: 1.25; margin-top: 26px; }
+h1 { font-size: 27px; margin-top: 38px; }
+h2 { font-size: 22px; margin-top: 30px; }
+h3 { font-size: 18px; }
+h1, h2, h3 { color: #26394a; }
+.subtitle { font-size: 16px; color: #616970; line-height: 1.5; }
+.author { font-size: 17px; }
+p { margin-bottom: 14px; }
+a { color: #25658b; }
+table { font-size: 13px; line-height: 1.45; }
+table caption { color: #434b52; font-weight: 600; text-align: left; margin: 8px 0; }
+th { white-space: normal; }
+.table-scroll { overflow-x: auto; margin: 14px 0 22px; }
+.table-scroll:focus-visible { outline: 2px solid #25658b; }
+.caption { font-size: 13px; color: #59616a; text-align: left; margin: 10px 0 28px; }
+.figure { margin: 24px 0; }
+details { border-top: 1px solid #dce1e5; border-bottom: 1px solid #dce1e5; margin: 18px 0; padding: 12px 0; }
+summary { cursor: pointer; font-weight: 600; color: #344d63; }
+details[open] summary { margin-bottom: 16px; }
+.note { color: #606971; font-size: 13px; }
+pre { font-size: 12px; }
+#TOC { font-size: 13px; line-height: 1.45; }
+.tocify .tocify-item { padding-top: 2px; padding-bottom: 2px; }
+@media (max-width: 767px) { h1.title { font-size: 25px; } body { font-size: 14px; } #TOC { max-height: 220px; overflow-y: auto; } }
+@media print { #TOC, .code-folding-btn, .code-menu { display: none !important; } .toc-content { width: 100% !important; } }
+</style>
+
+# Overview
+
+This study examines whether a low-cost screening model can show good overall discrimination while missing outcome-positive adults in particular demographic or socioeconomic groups. We used NHANES 2017–2018 data to compare logistic regression with random forest, evaluating overall performance, calibration, and subgroup false-negative rates.
+
+The analytic sample contained **`r count(n_total)` adults**, of whom **`r count(n_positive)` (`r pct(n_positive/n_total)`)** met the composite outcome definition. In the held-out test set, logistic regression and random forest achieved AUCs of **`r fmt(lr$auc)`** and **`r fmt(rf$auc)`**. However, among outcome-positive adults aged 20–39 years, they missed **`r pct(young_lr$false_negative_rate)`** and **`r pct(young_rf$false_negative_rate)`**, respectively.
+
+The main finding is that average performance concealed a large observed age difference in false-negative classification. Random forest missed fewer positive cases, while logistic regression had better overall calibration and specificity. These results describe this unweighted analytic sample; they are not nationally representative performance estimates.
+
+<p class="note">This report reads the existing results produced by the Python and R analysis scripts. Rendering it does not retrain models, recalculate bootstrap intervals, or overwrite the source tables and figures. “Outcome-positive” refers to the study's operational composite definition, rather than a confirmed diagnosis of every component condition.</p>
+
+# Research question
+
+Screening models based on readily available information may help identify people for further assessment. A single overall accuracy or AUC, however, does not describe which groups receive false-negative classifications. Here, false-negative rate (FNR) is the proportion of outcome-positive participants classified as negative at the chosen probability threshold.
+
+Our question was: **Does a model using demographic, socioeconomic, behavioral, self-rated health, and body mass index information achieve acceptable overall performance while producing different false-negative rates across subgroups?** We also compared the models' probability calibration, or agreement between predicted probabilities and observed outcome proportions.
+
+We use *false reassurance* to describe a possible consequence of false-negative classification. The study did not measure participant perceptions, subsequent care seeking, or the clinical consequences of a prediction.
+
+# Data and methods
+
+## Data preparation
+
+The source was the public [NHANES 2017–2018 data release](https://wwwn.cdc.gov/nchs/nhanes/continuousnhanes/default.aspx?BeginYear=2017). Fifteen demographic, examination, questionnaire, and laboratory files were joined by the participant identifier `SEQN`. The analysis included adults aged 20 years or older. The processed CSV contains one row per participant.
+
+The cleaning script, `build_analytic_dataset.py`, documents the full transformation. Raw XPT files are not included in the presentation repository. The processed dataset is provided, so the main analysis can begin without running the cleaning script. The raw-file list and rebuilding instructions appear in the reproducibility section.
+
+## Composite outcome
+
+The binary outcome was positive when any of four condition indicators was positive. The following rules describe the implemented research definition:
+
+| Component | Positive criteria in the analysis |
+|:--|:--|
+| Diabetes | Self-reported physician diagnosis or HbA1c ≥6.5%. |
+| Elevated blood-pressure indicator | Mean available systolic blood pressure ≥130 mmHg, diastolic blood pressure ≥80 mmHg, self-reported diagnosis, or prescribed blood-pressure medication. |
+| Cardiovascular disease or stroke | Self-reported congestive heart failure, coronary heart disease, angina, myocardial infarction, or stroke. |
+| Kidney-disease indicator | eGFR <60 mL/min/1.73 m² using the 2021 CKD-EPI creatinine equation, urine albumin–creatinine ratio ≥30 mg/g, or self-reported weak or failing kidneys. |
+
+Missing examination or laboratory values do not satisfy the corresponding threshold in the original code. Any observed positive criterion takes precedence. Consequently, some participants with incomplete outcome information may be classified as negative. The indicators capture current evidence of conditions; they are not predictions of future incidence. Single-occasion blood-pressure and kidney measurements do not establish persistent disease or kidney-disease chronicity.
+
+## Predictors and model development
+
+The 11 predictors were age, family poverty–income ratio, measured BMI, sex, race/ethnicity, education, self-rated health, self-rated diet quality, smoking status, any moderate/vigorous work or recreational activity, and lifetime alcohol use. Laboratory measurements and diagnosis variables used to define the outcome were excluded from the predictor set. Age and sex nevertheless also enter the eGFR component of the endpoint, which should be considered when interpreting subgroup patterns.
+
+An outcome-stratified 70/30 split assigned **`r count(n_total-n_test)` participants to training** and **`r count(n_test)` to testing**, using random seed 2026. Within each training pipeline, numeric variables were median-imputed and standardized; categorical variables were mode-imputed and one-hot encoded. Preprocessing was fitted only on training observations.
+
+Logistic regression used the `lbfgs` solver and a maximum of 2,000 iterations. Random forest used **500 trees**, minimum leaf size **10**, and random seed **2026**. Both models classified predicted probabilities of at least **0.50** as positive. This common threshold was not selected through clinical utility optimization.
+
+## Evaluation and uncertainty
+
+Overall evaluation included AUC, accuracy, sensitivity, specificity, FNR, false-positive rate, positive and negative predictive values, and Brier score. Subgroup evaluation covered age, sex, income, education, and race/ethnicity. The denominator for FNR is the number of outcome-positive participants in the relevant group, not all participants in that group.
+
+The R script computes **Wilson 95% intervals** for sensitivity, specificity, and false-negative rates, including subgroup estimates. **AUC intervals use 5,000 outcome-stratified bootstrap resamples of the saved test predictions**; models are not refitted during this bootstrap. These intervals condition on the fitted models and do not account for model-development uncertainty, NHANES's complex sampling design, or multiple subgroup comparisons.
+
+Calibration compares mean predicted probability with observed outcome proportion in ten bins. Expected calibration error (ECE) is the bin-size-weighted mean absolute difference. The saved CSV uses Python quantile bins; the R-generated overall figure uses rank-based bins. These implementations may differ for tied probabilities, so ECE below is explicitly taken from the saved calibration table. Survey weights and design variables were retained in the processed data but not used in fitting or evaluation.
+
+# Results
+
+## Sample characteristics
+
+There were **`r count(n_positive)` outcome-positive** and **`r count(n_total-n_positive)` outcome-negative participants**. Selected characteristics are shown below; all 48 descriptive rows are retained in the appendix.
+
+```{r sample-characteristics, results='asis'}
+selected <- descriptive$variable == "N" |
+  (descriptive$variable %in% c("age", "bmi", "family_poverty_income_ratio") &
+   descriptive$level_or_statistic == "Mean (SD)") |
+  descriptive$variable == "sex"
+d <- descriptive[selected, ]
+d$variable <- label_variable(d$variable)
+names(d) <- c("Characteristic", "Statistic / level", "Overall", "Outcome-negative", "Outcome-positive")
+show_table(d, "Table 1. Selected sample characteristics; unweighted values.")
+```
+
+## Overall model performance
+
+```{r overall-performance, results='asis'}
+metrics <- c("auc", "accuracy", "sensitivity", "specificity", "false_negative_rate", "brier_score")
+labels <- c("AUC", "Accuracy", "Sensitivity", "Specificity", "False-negative rate", "Brier score")
+values <- function(row) vapply(metrics, function(k) {
+  percent <- k %in% c("accuracy", "sensitivity", "specificity", "false_negative_rate")
+  if (paste0(k, "_ci_low") %in% names(row)) interval(row, k, percent)
+  else if (percent) pct(row[[k]]) else fmt(row[[k]])
+}, character(1))
+d <- data.frame(Metric = labels, `Logistic regression` = values(lr),
+                 `Random forest` = values(rf), check.names = FALSE)
+d <- rbind(d, data.frame(Metric = "Expected calibration error", 
+  `Logistic regression` = fmt(ece[models[1]]), `Random forest` = fmt(ece[models[2]]), check.names = FALSE))
+show_table(d, "Table 2. Test-set performance at threshold 0.50; parentheses show 95% intervals where available.")
+```
+
+Logistic regression produced **`r lr$false_negatives` false negatives**, compared with **`r rf$false_negatives`** for random forest. Random forest's higher sensitivity came with lower specificity. Logistic regression had lower Brier score and ECE. These are descriptive comparisons; no paired hypothesis test of model differences was performed.
+
+## Age-specific false-negative rates
+
+```{r age-results, results='asis'}
+d <- subgroups_ci[subgroups_ci$subgroup == "age_group", ]
+d <- d[order(match(d$model, models), match(d$level, c("20-39", "40-59", "60+"))), ]
+display <- data.frame(Model = unname(model_labels[d$model]), Age = d$level,
+  N = d$n, `Outcome+` = d$outcome_positive, Missed = d$false_negatives,
+  `FNR (95% CI)` = interval(d, "false_negative_rate", TRUE), check.names = FALSE)
+show_table(display, "Table 3. Age-specific false-negative rates. Outcome+ is the FNR denominator.")
+```
+
+Among the **`r young_lr$outcome_positive` outcome-positive adults aged 20–39**, logistic regression missed **`r young_lr$false_negatives`**, and random forest missed **`r young_rf$false_negatives`**. Thus, the high younger-adult FNR was present in both models. The zero observed false negatives among adults aged 60+ does not establish zero underlying error: the Wilson interval extends above zero.
+
+## Other subgroup comparisons
+
+```{r subgroup-figure, echo=FALSE, fig.cap='Figure 1. Logistic-regression false-negative rates by subgroup. The existing plotting script excludes groups with fewer than 20 outcome-positive participants. Confidence intervals are available in the tables; they are not drawn on these bars.'}
+knitr::include_graphics(file.path(figure_dir, "false_negative_rate_by_subgroup_logistic_regression.png"))
+```
+
+Observed differences by sex, income, education, and race/ethnicity were smaller than the age contrast. These estimates are descriptive and depend on subgroup composition and sample size. They should not be interpreted as causal effects of group membership or as proof of discrimination. Complete results for both models, including the missing-data groups omitted from some plots, appear in the appendix.
+
+## Overall calibration
+
+```{r overall-calibration, echo=FALSE, fig.cap='Figure 2. Overall calibration generated by the R script. Each point represents a predicted-risk bin; the dashed line denotes agreement between predicted probability and observed outcome proportion.'}
+knitr::include_graphics(file.path(figure_dir, "calibration_overall.png"))
+```
+
+Overall ECE was **`r fmt(ece[models[1]])` for logistic regression** and **`r fmt(ece[models[2]])` for random forest**, based on the saved quantile-bin table. Better overall calibration does not imply high sensitivity in every subgroup. The sex- and income-specific calibration figures are retained below as supplementary analyses.
+
+# Discussion
+
+The main result is the contrast between overall discrimination and younger-adult false-negative rates. At the common 0.50 threshold, both models missed a substantial share of younger adults who met the composite outcome definition. A useful evaluation therefore needs to describe who is missed, alongside how well the model ranks the sample overall.
+
+The age pattern is consistent with differences in observed outcome prevalence and the use of a common threshold, but this analysis did not isolate their causal contributions. The composite outcome also contains an eGFR calculation that uses age and sex. Alternative endpoint definitions could change the subgroup pattern.
+
+Random forest reduced false negatives overall and among younger adults, but it did not eliminate the age difference. Its lower specificity and poorer probability calibration show why selecting a model using one metric alone would omit relevant trade-offs. Future work could evaluate prespecified sensitivity targets, probability recalibration, and alternative thresholds on a separate validation sample, followed by external validation.
+
+## Limitations
+
+- **Unweighted analysis:** reported proportions and performance describe the analytic sample, not design-weighted national estimates.
+- **Cross-sectional composite endpoint:** the outcome combines heterogeneous condition indicators and does not measure future disease incidence. Single-occasion measurements and missing outcome data limit its interpretation.
+- **One split and one cycle:** the study uses a single train/test split from NHANES 2017–2018, without external validation or repeated model-development assessment.
+- **Conditional intervals:** the Wilson and bootstrap intervals do not include training uncertainty, complex-survey uncertainty, or multiplicity adjustment.
+- **Exploratory subgroup comparisons:** small denominators and overlapping demographic characteristics can make apparent differences unstable. Observational subgroup gaps do not establish causal discrimination.
+- **Unvalidated operating threshold:** the 0.50 cutoff was used for comparison without clinical utility analysis. Neither participant reassurance nor downstream care was measured.
+
+## Conclusion
+
+Both models achieved overall AUCs above 0.80, yet subgroup analysis identified high false-negative rates among outcome-positive adults aged 20–39. Random forest reduced missed cases, while logistic regression had better overall calibration and specificity. This study supports reporting subgroup errors together with overall discrimination and calibration when assessing a screening model.
+
+# Complete results and supplementary figures
+
+## Full descriptive statistics
+
+<details>
+<summary>Show all sample characteristics</summary>
+
+```{r full-descriptive, results='asis'}
+d <- descriptive
+d$variable <- label_variable(d$variable)
+names(d) <- c("Characteristic", "Statistic / level", "Overall", "Outcome-negative", "Outcome-positive")
+show_table(d, "Supplementary Table A1. Complete descriptive statistics.")
+```
+
+</details>
+
+## Additional overall metrics
+
+```{r additional-metrics, results='asis'}
+d <- performance
+show_table(data.frame(Model = unname(model_labels[d$model]),
+  `False-positive rate` = pct(d$false_positive_rate),
+  `Positive predictive value` = pct(d$positive_predictive_value),
+  `Negative predictive value` = pct(d$negative_predictive_value),
+  TN = d$true_negatives, FP = d$false_positives, FN = d$false_negatives, TP = d$true_positives,
+  check.names = FALSE), "Supplementary Table A2. Additional metrics and confusion-matrix counts.")
+```
+
+TN = true negatives; FP = false positives; FN = false negatives; TP = true positives. Predictive values are conditional on this test sample's outcome prevalence.
+
+## Complete subgroup tables
+
+The tables below include all `r nrow(subgroups_ci)` model–subgroup rows, including missing-value groups. In particular, the missing-education group contains only three outcome-positive participants, so its zero observed FNR has a wide interval.
+
+<details>
+<summary>Logistic regression: all subgroups with confidence intervals</summary>
+
+```{r lr-full-subgroups, results='asis'}
+show_table(subgroup_display(subgroups_ci[subgroups_ci$model == models[1], ]),
+           "Supplementary Table A3. Logistic regression.")
+```
+
+</details>
+
+<details>
+<summary>Random forest: all subgroups with confidence intervals</summary>
+
+```{r rf-full-subgroups, results='asis'}
+show_table(subgroup_display(subgroups_ci[subgroups_ci$model == models[2], ]),
+           "Supplementary Table A4. Random forest.")
+```
+
+</details>
+
+<details>
+<summary>Subgroup prevalence and mean predicted probability</summary>
+
+```{r subgroup-probabilities, results='asis'}
+d <- subgroups
+show_table(data.frame(Model = unname(model_labels[d$model]), Group = label_variable(d$subgroup),
+  Level = d$level, N = d$n, `Outcome+` = d$actual_positives,
+  `Observed prevalence` = pct(d$observed_prevalence),
+  `Mean predicted probability` = fmt(d$mean_predicted_risk), check.names = FALSE),
+  "Supplementary Table A5. Subgroup summaries from the Python output.")
+```
+
+</details>
+
+## Random-forest subgroup figure
+
+```{r rf-subgroup-figure, echo=FALSE, fig.cap='Figure 3. Random-forest false-negative rates by subgroup. Groups with fewer than 20 outcome-positive participants are omitted by the original plotting script.'}
+knitr::include_graphics(file.path(figure_dir, "false_negative_rate_by_subgroup_random_forest.png"))
+```
+
+## Calibration by sex
+
+```{r lr-sex-calibration, echo=FALSE, fig.cap='Figure 4. Logistic-regression calibration by sex, using within-group quantile bins.'}
+knitr::include_graphics(file.path(figure_dir, "calibration_by_sex_logistic_regression.png"))
+```
+
+```{r rf-sex-calibration, echo=FALSE, fig.cap='Figure 5. Random-forest calibration by sex, using within-group quantile bins.'}
+knitr::include_graphics(file.path(figure_dir, "calibration_by_sex_random_forest.png"))
+```
+
+## Calibration by income
+
+```{r lr-income-calibration, echo=FALSE, fig.cap='Figure 6. Logistic-regression calibration by family poverty–income ratio (PIR), including participants with missing PIR.'}
+knitr::include_graphics(file.path(figure_dir, "calibration_by_income_group_logistic_regression.png"))
+```
+
+```{r rf-income-calibration, echo=FALSE, fig.cap='Figure 7. Random-forest calibration by family poverty–income ratio (PIR).'}
+knitr::include_graphics(file.path(figure_dir, "calibration_by_income_group_random_forest.png"))
+```
+
+Within-group curves can be noisy, especially when each bin contains few participants. The original script generates subgroup calibration only for groups with at least 100 test participants and both outcome classes. These plots do not display uncertainty bands.
+
+## Calibration-bin data
+
+<details>
+<summary>Show all calibration bins and their ECE contributions</summary>
+
+```{r all-calibration-bins, results='asis'}
+d <- calibration
+show_table(data.frame(Model = unname(model_labels[d$model]), Group = d$subgroup, Level = d$level,
+  Bin = d$risk_bin + 1L, N = d$n, Predicted = d$mean_predicted_risk,
+  Observed = d$observed_risk, `Absolute error` = d$absolute_calibration_error,
+  `ECE contribution` = d$expected_calibration_error_contribution, check.names = FALSE),
+  "Supplementary Table A6. Saved Python calibration bins; displayed bin numbers start at 1.", digits = 4)
+```
+
+</details>
+
+## Saved test predictions
+
+The prediction CSV contains `r count(nrow(predictions))` rows: one prediction per model for each of `r count(length(unique(predictions$SEQN)))` test participants. The raw participant-level rows remain in the CSV and are not embedded in this report.
+
+```{r prediction-summary, results='asis'}
+prediction_summary <- do.call(rbind, lapply(models, function(m) {
+  p <- predictions[predictions$model == m, ]
+  data.frame(Model = model_labels[[m]], Participants = nrow(p),
+    `Outcome-positive` = sum(p$elevated_chronic_risk == 1),
+    `Predicted positive` = sum(p$predicted_class == 1),
+    `Predicted negative` = sum(p$predicted_class == 0),
+    `False negatives` = sum(p$elevated_chronic_risk == 1 & p$predicted_class == 0), check.names = FALSE)
+}))
+show_table(prediction_summary, "Supplementary Table A7. Summary of the saved test predictions.")
+```
+
+# Reproducibility
+
+## Run the analysis from the processed data
+
+From the project root (the directory containing `data`, `scripts`, and `results`), install the Python dependencies `numpy`, `pandas`, `scipy`, `scikit-learn`, `matplotlib`, and `seaborn`, and the R packages `pROC` and `ggplot2`. Then run the scripts in this order:
+
+```bash
+python3 scripts/run_screening_analysis.py
+Rscript scripts/add_confidence_intervals.R
+```
+
+The first command reads `data/processed/nhanes_2017_2018_analytic.csv` and writes predictions, tables, and figures. The second reads the saved predictions and writes confidence-interval tables; it also replaces the overall calibration and logistic-regression subgroup figures. Run the R command from the project root because its current path handling falls back to the working directory. Both commands overwrite their analysis outputs.
+
+The cleaning script is optional for this route. To rebuild the processed dataset, first obtain these public NHANES 2017–2018 files and place them in `data/raw/2017_2018/`:
+
+```text
+DEMO_J.XPT    BMX_J.XPT     BPX_J.XPT     BPQ_J.XPT     DIQ_J.XPT
+MCQ_J.XPT     KIQ_U_J.XPT   HSQ_J.XPT     SMQ_J.XPT     PAQ_J.XPT
+ALQ_J.XPT     DBQ_J.XPT     GHB_J.XPT     BIOPRO_J.XPT  ALB_CR_J.XPT
+```
+
+Then run `python3 scripts/build_analytic_dataset.py` before the two analysis commands. This is the documented route from raw files to the composite endpoint and model inputs.
+
+## Render this report
+
+Rendering requires R packages `rmarkdown` and `knitr`, plus Pandoc. RStudio provides Pandoc. The two packages can be installed once with `install.packages(c("rmarkdown", "knitr"))`.
+
+Open `scripts/screening_report.Rmd` in RStudio and click **Knit**. Its custom knit function writes `results/screening_report.html`. Alternatively, from the project root in an R session with Pandoc available:
+
+```r
+rmarkdown::render(
+  "scripts/screening_report.Rmd",
+  output_dir = "results"
+)
+```
+
+The HTML is self-contained: the seven figures and display dependencies are embedded, so it can be opened offline without separate image files. The Code buttons reveal the R used to assemble the tables. The analysis scripts remain the source for model fitting and confidence-interval estimation.
+
+## Input records and report environment
+
+The hashes below identify the inputs used for this rendering. The session information records the **report-rendering environment**, not the historical Python modeling environment. Model outputs may differ across software environments even with fixed seeds; the saved aggregate files provide the numerical record for this report.
+
+<details>
+<summary>Input-file checksums</summary>
+
+```{r input-checksums, results='asis', echo=FALSE}
+relative_inputs <- c(file.path("tables", c("descriptive_statistics.csv", "model_performance.csv",
+  "model_performance_with_ci.csv", "subgroup_false_negative_rates.csv",
+  "subgroup_false_negative_rates_with_ci.csv", "calibration_bins.csv")),
+  "model_predictions_test.csv", file.path("figures", c("calibration_overall.png",
+  "false_negative_rate_by_subgroup_logistic_regression.png", "false_negative_rate_by_subgroup_random_forest.png",
+  "calibration_by_sex_logistic_regression.png", "calibration_by_sex_random_forest.png",
+  "calibration_by_income_group_logistic_regression.png", "calibration_by_income_group_random_forest.png")))
+show_table(data.frame(`Input within results/` = relative_inputs,
+  MD5 = unname(tools::md5sum(file.path(results_dir, relative_inputs))), check.names = FALSE))
+```
+
+</details>
+
+<details>
+<summary>R session information</summary>
+
+```{r report-session, echo=FALSE}
+sessionInfo()
+```
+
+</details>
+
+# Sources and project record
+
+- **Data:** CDC/NCHS. [NHANES 2017–2018 data, documentation, and codebooks](https://wwwn.cdc.gov/nchs/nhanes/continuousnhanes/default.aspx?BeginYear=2017).
+- **Project:** Luo, Q., and Su, Z. *Subgroup False-Negative Rates and Overall Calibration in NHANES Chronic Disease Screening.* The project title, authors, and manuscript link are listed on the [2026 IUBDC project page](https://www.stemfellowship.org/iubdc-projects/2026).
+- **Analysis:** The accompanying `build_analytic_dataset.py`, `run_screening_analysis.py`, and `add_confidence_intervals.R` scripts define the operational endpoint and analysis. All numerical results in this report are read from their saved outputs.
+
+This HTML organizes the team's existing research for reading and reproducibility. It preserves the original team authorship and does not introduce a new model or claim additional validation.
