@@ -1,7 +1,7 @@
 
 # NHANES Screening Disparities
 
-This project was conducted by **Qiyu Luo and Zheyu Su** at the University of British Columbia for STEM Fellowship's [2026 National Inter-University Big Data Challenge](https://www.stemfellowship.org/iubdc/2026).
+This project was developed at the University of British Columbia as part of STEM Fellowship's [2026 National Inter-University Big Data Challenge](https://www.stemfellowship.org/iubdc/2026).
 
 Using data from 5,569 adults in the 2017–2018 National Health and Nutrition Examination Survey (NHANES), we compared logistic regression and random forest models for chronic disease screening, focusing on overall model performance, calibration, and differences in false-negative rates across subgroups.
 
@@ -9,7 +9,7 @@ Using data from 5,569 adults in the 2017–2018 National Health and Nutrition Ex
 
 [**View the HTML Report**](results/screening_report.html)
 
-The report was prepared in R Markdown after the competition to consolidate the original research methods, results, tables, and figures. It presents the original analysis in a reproducible format without introducing new models or changing the findings.
+The report was prepared in R Markdown after the competition to consolidate the original research methods, results, tables, and figures. It presents the original analysis in a reproducible format.
 
 ## Data and Preprocessing
 
